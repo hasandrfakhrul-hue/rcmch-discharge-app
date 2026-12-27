@@ -1,0 +1,19 @@
+RcMCH NEUROSURGERY — ONLINE VERSION DEPLOYMENT GUIDE
+========================================================
+
+1. GITHUB PAGES (FREE HTTPS HOSTING — ~2 MINUTES):
+   - Create a new repository on GitHub (e.g., rcmch-discharge-app).
+   - Upload all files from this ZIP (keep .github/workflows/pages.yml).
+   - In GitHub: Settings -> Pages -> Source: GitHub Actions.
+   - Your live HTTPS app URL will publish automatically.
+   - On Android/iOS/Desktop Chrome/Edge, open the URL and tap "Install App".
+
+2. CLOUD SYNC (SUPABASE — MULTI-DEVICE DATA):
+   - Create a free project at supabase.com.
+   - Open SQL Editor and run the SQL snippet inside the app's "Cloud Sync" button.
+   - Paste Project URL + anon public key into "Cloud Sync".
+   - Cases save locally first (offline queue) and sync automatically when online.
+
+3. PRIVACY & PATIENT DATA NOTE:
+   - If storing real patient records in a shared cloud database, enable Supabase Auth
+     or restrict access to authorized departmental accounts.

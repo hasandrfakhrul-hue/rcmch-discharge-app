@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RcMCH Neurosurgery — Discharge Summary & Research Data Flow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #1d4ed8;
+      --accent-light: #eff6ff;
+      --border: #cbd5e1;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --danger: #b91c1c;
+      --success: #15803d;
+      --warning: #b45309;
+      --page-margin-top: 12mm;
+      --page-margin-right: 12mm;
+      --page-margin-bottom: 14mm;
+      --page-margin-left: 12mm;
+      --page-border-style: none;
+      --page-border-width: 1px;
+      --page-border-color: #000000;
+      --hospital-font-size: 22px;
+      --dept-font-size: 20px;
+      --body-font-size: 12.5px;
+      --header-font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      --profile-font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      --profile-font-size: 12.5px;
+      --ot-font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      --ot-font-size: 12.5px;
+      --footer-font-size: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 52px;
+    }
+
+    /* Top App Bar */
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .topbar-brand {
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar-brand strong { font-size: 15px; letter-spacing: 0.4px; }
+    .topbar-brand span { font-size: 11px; color: #cbd5e1; }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-dark { background: #1e293b; border-color: #334155; color: #fff; }
+    .btn-dark:hover { background: #334155; }
+    .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); border-color: var(--warning); color: #fff; }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; }
+
+    /* Tabs */
+    .tabs-bar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      position: sticky;
+      top: 56px;
+      z-index: 40;
+    }
+    .tab-btn {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .tab-btn.hidden-tab { display: none; }
+
+    /* Container & Cards */
+    .container {
+      max-width: 1200px;
+      margin: 14px auto;
+      padding: 0 14px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      color: var(--primary);
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Form Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    input[type="text"], input[type="number"], input[type="date"], input[type="password"], input[type="email"], select, textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 13px;
+      font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 85px; resize: vertical; }
+    .uppercase-field { text-transform: uppercase; }
+
+    /* Checkboxes Grid */
+    .check-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 12px;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+    .check-pill input { width: auto; margin: 0; }
+
+    /* Banner */
+    .banner {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f1f5f9; font-weight: 700; }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .kpi-box .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-box .kpi-val { font-size: 20px; font-weight: 800; color: var(--primary); margin-top: 2px; }
+
+    /* Persistent Footer */
+    .app-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      text-align: center;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      z-index: 60;
+    }
+
+    /* Print Sheets */
+    .print-sheet {
+      background: #fff;
+      color: #000;
+      padding: var(--page-margin-top) var(--page-margin-right) var(--page-margin-bottom) var(--page-margin-left);
+      border: var(--page-border-width) var(--page-border-style) var(--page-border-color);
+      margin: 0 auto 18px;
+      max-width: 210mm;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      font-size: var(--body-font-size);
+    }
+    .print-header {
+      text-align: center;
+      border-bottom: 2px solid #000;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      font-family: var(--header-font-family);
+    }
+    .print-header .hosp-name {
+      font-size: var(--hospital-font-size);
+      font-weight: 800;
+      text-transform: uppercase;
+      margin: 0;
+    }
+    .print-header .dept-name {
+      font-size: var(--dept-font-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin: 2px 0 0;
+    }
+    .print-header .doc-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-top: 4px;
+      letter-spacing: 0.6px;
+    }
+    .print-section-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      border-bottom: 1px solid #000;
+      padding-bottom: 2px;
+      margin: 10px 0 6px;
+    }
+    .print-profile-block {
+      font-family: var(--profile-font-family);
+      font-size: var(--profile-font-size);
+      text-transform: uppercase;
+    }
+    .print-ot-block {
+      font-family: var(--ot-font-family);
+      font-size: var(--ot-font-size);
+      text-transform: uppercase;
+    }
+    .rx-columns-2 {
+      column-count: 2;
+      column-gap: 18px;
+    }
+    .print-footer {
+      border-top: 1px solid #000;
+      margin-top: 14px;
+      padding-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--footer-font-size);
+      font-weight: 600;
+    }
+    .ocr-thumb {
+      max-width: 180px;
+      max-height: 140px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 8px;
+      display: block;
+    }
+    .hidden { display: none !important; }
+
+    /* Print Media Rules */
+    @media print {
+      body { background: #fff; padding: 0; margin: 0; }
+      .topbar, .tabs-bar, .app-footer, .no-print { display: none !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .tab-panel { display: none !important; }
+      .print-sheet {
+        box-shadow: none;
+        margin: 0;
+        max-width: 100%;
+        width: 100%;
+        page-break-after: always;
+      }
+      .print-sheet:last-child { page-break-after: auto; }
+
+      body.print-summary-only #panel-print { display: block !important; }
+      body.print-summary-only #summaryPrintSheet { display: block !important; }
+      body.print-summary-only #bpPrintSheet,
+      body.print-summary-only #rbsPrintSheet,
+      body.print-summary-only #dataFlowPrintSheet { display: none !important; }
+
+      body.print-bp-only #panel-print { display: block !important; }
+      body.print-bp-only #bpPrintSheet { display: block !important; }
+      body.print-bp-only #summaryPrintSheet,
+      body.print-bp-only #rbsPrintSheet,
+      body.print-bp-only #dataFlowPrintSheet { display: none !important; }
+
+      body.print-rbs-only #panel-print { display: block !important; }
+      body.print-rbs-only #rbsPrintSheet { display: block !important; }
+      body.print-rbs-only #summaryPrintSheet,
+      body.print-rbs-only #bpPrintSheet,
+      body.print-rbs-only #dataFlowPrintSheet { display: none !important; }
+
+      body.print-dataflow-only #panel-dataflow { display: block !important; }
+      body.print-dataflow-only #dataFlowPrintSheet { display: block !important; }
+      body.print-dataflow-only #dataFlowControls { display: none !important; }
+      body.print-dataflow-only #summaryPrintSheet,
+      body.print-dataflow-only #bpPrintSheet,
+      body.print-dataflow-only #rbsPrintSheet { display: none !important; }
+
+      table, tr, .kpi-box { page-break-inside: avoid; }
+    }
+  
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .sync-dot.offline { background: #f59e0b; }
+    .sync-dot.error { background: #ef4444; }
+    .cloud-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+</style>
+</head>
+<body class="print-summary-only">
+
+  <!-- TOP BAR -->
+  <div class="topbar no-print">
+    <div class="topbar-brand">
+      <strong>RcMCH Neurosurgery — Discharge Summary & Data Flow</strong>
+      <span>Rangpur Community Medical College Hospital | Department of Neurosurgery</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-success btn-sm" onclick="saveCurrentCase()">Save Case</button>
+      <button class="btn btn-primary btn-sm" onclick="printMode('summary')">Print Summary</button>
+      <button class="btn btn-dark btn-sm" onclick="printMode('dataflow')">Print Data Flow</button>
+      <button class="btn btn-warning btn-sm" onclick="saveToGmail()">Gmail Backup</button>
+      <button class="btn btn-sm" onclick="exportJSON()">Export JSON</button>
+      <button class="btn btn-sm" onclick="toggleCloudModal()">Cloud Sync</button>
+      <span class="sync-pill" id="onlineStatusPill" title="Connection & Cloud Sync Status">
+        <span class="sync-dot" id="onlineDot"></span>
+        <span id="onlineStatusText">Online</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <div class="tabs-bar no-print">
+    <button class="tab-btn active" data-tab="profile" onclick="switchTab('profile')">1. Profile</button>
+    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">2. History</button>
+    <button class="tab-btn" data-tab="diagnosis" onclick="switchTab('diagnosis')">3. Diagnosis</button>
+    <button class="tab-btn hidden-tab" id="tabBtn-ot" data-tab="ot" onclick="switchTab('ot')">4. OT Note</button>
+    <button class="tab-btn" data-tab="investigations" onclick="switchTab('investigations')">5. Investigations</button>
+    <button class="tab-btn" data-tab="rx" onclick="switchTab('rx')">6. Rx</button>
+    <button class="tab-btn hidden-tab" id="tabBtn-ongoing" data-tab="ongoing" onclick="switchTab('ongoing')">7. Ongoing Tx</button>
+    <button class="tab-btn" data-tab="advice" onclick="switchTab('advice')">8. Advice</button>
+    <button class="tab-btn hidden-tab" id="tabBtn-summary" data-tab="summary" onclick="switchTab('summary')">9. Case Summary</button>
+    <button class="tab-btn" data-tab="dataflow" onclick="switchTab('dataflow')">10. Data Flow</button>
+    <button class="tab-btn" data-tab="print" onclick="switchTab('print')">11. Print Setup</button>
+  </div>
+
+  <div class="container">
+    <!-- 1-MONTH REMINDER BANNER -->
+    <div id="retentionBanner" class="banner no-print hidden">
+      <span><strong>1-Month Data Reminder:</strong> You have saved discharge records older than 30 days. Please export a backup before deleting old data.</span>
+      <div>
+        <button class="btn btn-sm" onclick="exportJSON()">Backup JSON</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteOldCases()">Delete &gt;30 Days</button>
+        <button class="btn btn-sm" onclick="dismissBanner()">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: PATIENT PROFILE -->
+    <div id="panel-profile" class="tab-panel active">
+      <div class="card">
+        <h3>
+          <span>1. Patient Profile & Admission Details</span>
+          <button class="btn btn-sm" onclick="loadSampleCase()">Load Sample Case</button>
+        </h3>
+        <div class="grid-3">
+          <div><label>HN / Reg No.</label><input id="ptHN" type="text" class="uppercase-field" value="04963/12/2026" oninput="syncAll()"></div>
+          <div><label>Admission ID</label><input id="ptAdmId" type="text" class="uppercase-field" value="01123/12/2026" oninput="syncAll()"></div>
+          <div><label>Bed Number</label><input id="ptBed" type="text" class="uppercase-field" value="5TH.F.NEURO-21" oninput="syncAll()"></div>
+          <div><label>Patient Name</label><input id="ptName" type="text" class="uppercase-field" value="MD. SHOHIDUL ISLAM" oninput="syncAll()"></div>
+          <div><label>Father / Husband / Mother Name</label><input id="ptGuardian" type="text" class="uppercase-field" value="" placeholder="Optional" oninput="syncAll()"></div>
+          <div><label>Age / Gender</label><input id="ptAgeGender" type="text" class="uppercase-field" value="70Y 4D/Male" oninput="syncAll()"></div>
+          <div><label>Phone</label><input id="ptPhone" type="text" value="01722644001" oninput="syncAll()"></div>
+          <div><label>Address</label><input id="ptAddress" type="text" class="uppercase-field" value="TOPAMARI, NILPHAMARI" oninput="syncAll()"></div>
+          <div>
+            <label>Primary Consultant</label>
+            <select id="ptConsultant" onchange="syncAll()">
+              <option>Prof. Dr. Tofael Hossain Bhuiya</option>
+              <option>Dr. Shahnewaj Biswas</option>
+              <option>Dr. Farhad Hossain</option>
+              <option>Dr. Ruhul Muktadir Ranju</option>
+              <option>Dr. Narayan</option>
+            </select>
+          </div>
+          <div><label>Admission Date & Time</label><input id="ptAdmDate" type="text" value="16 Dec 2026 11:28 PM" oninput="syncAll()"></div>
+          <div><label>Discharge Date</label><input id="ptDisDate" type="text" value="20 Dec 2026" oninput="syncAll()"></div>
+          <div>
+            <label>Discharge Type</label>
+            <select id="ptDisType" onchange="onDischargeTypeChange(); syncAll();">
+              <option>Discharge On Request</option>
+              <option>Discharge On Advice</option>
+              <option>Discharge With Risk Bond (DRB)</option>
+              <option>Referral</option>
+              <option>Death</option>
+            </select>
+          </div>
+          <div><label>Prepared By</label><input id="ptPreparedBy" type="text" class="uppercase-field" value="DR. MD. FAKHRUL HASAN" oninput="syncAll()"></div>
+        </div>
+      </div>
+
+      <!-- Profile OCR Card -->
+      <div class="card">
+        <h3><span>Scan Patient Profile from Image (OCR)</span></h3>
+        <div class="grid-2">
+          <div>
+            <label>Gemini API Key (optional, saved locally)</label>
+            <input id="geminiApiKey" type="password" placeholder="AIza..." onchange="localStorage.setItem('rcmch_gemini_key', this.value)">
+          </div>
+          <div>
+            <label>Upload / Capture Patient Sheet Photo</label>
+            <input type="file" id="profileImgInput" accept="image/*" capture="environment" onchange="handleImgPreview(this, 'profileImgPreview', 'profileImgBase64')">
+          </div>
+        </div>
+        <img id="profileImgPreview" class="ocr-thumb hidden" alt="Profile Preview" />
+        <div style="margin-top:8px;">
+          <button class="btn btn-primary btn-sm" onclick="extractProfileOCR()">Extract Profile with AI</button>
+          <span id="profileOcrStatus" style="font-size:12px; color:var(--muted); margin-left:8px;"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: HISTORY -->
+    <div id="panel-history" class="tab-panel">
+      <div class="card">
+        <h3>
+          <span>2. Patient History & Clinical Examination</span>
+          <button class="btn btn-sm" onclick="importHistoryFromSaved()">Import from Saved Case</button>
+        </h3>
+        <div class="grid-2">
+          <div>
+            <label>Presenting History / Chief Complaints</label>
+            <textarea id="histPresenting" placeholder="Sudden onset headache, vomiting, loss of consciousness..." oninput="syncAll()"></textarea>
+          </div>
+          <div>
+            <label>Past Medical / Surgical History</label>
+            <textarea id="histPast" placeholder="Known HTN, DM, previous stroke or surgery..." oninput="syncAll()"></textarea>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Comorbidities (Known Case Disease)</label>
+          <div class="check-grid" id="comorbidityChecks">
+            <label class="check-pill"><input type="checkbox" value="HTN" onchange="syncAll()"> HTN</label>
+            <label class="check-pill"><input type="checkbox" value="DM" onchange="syncAll()"> DM</label>
+            <label class="check-pill"><input type="checkbox" value="CKD" onchange="syncAll()"> CKD</label>
+            <label class="check-pill"><input type="checkbox" value="IHD / CAD" onchange="syncAll()"> IHD / CAD</label>
+            <label class="check-pill"><input type="checkbox" value="COPD / Asthma" onchange="syncAll()"> COPD / Asthma</label>
+            <label class="check-pill"><input type="checkbox" value="CVD / Stroke" onchange="syncAll()"> CVD / Stroke</label>
+            <label class="check-pill"><input type="checkbox" value="Seizure Disorder" onchange="syncAll()"> Seizure Disorder</label>
+            <label class="check-pill"><input type="checkbox" value="Malignancy" onchange="syncAll()"> Malignancy</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW: Scan History from Image (OCR) -->
+      <div class="card">
+        <h3><span>Scan History from Image (OCR)</span></h3>
+        <div class="grid-2">
+          <div>
+            <label>Upload or Capture Clinical Note Photo</label>
+            <input type="file" id="historyImgInput" accept="image/*" capture="environment" onchange="handleImgPreview(this, 'historyImgPreview', 'historyImgBase64')">
+          </div>
+          <div style="display:flex; align-items:flex-end; gap:8px;">
+            <button class="btn btn-primary btn-sm" onclick="extractHistoryOCR()">Extract History with AI</button>
+            <button class="btn btn-sm" onclick="clearHistoryImage()">Clear Image</button>
+          </div>
+        </div>
+        <img id="historyImgPreview" class="ocr-thumb hidden" alt="History Preview" />
+        <div id="historyOcrStatus" style="font-size:12px; color:var(--muted); margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: DIAGNOSIS -->
+    <div id="panel-diagnosis" class="tab-panel">
+      <div class="card">
+        <h3><span>3. Diagnosis</span></h3>
+        <label>Primary & Secondary Diagnosis (Type <strong>[operated]</strong> to auto-unlock OT Note Tab)</label>
+        <textarea id="ptDiagnosis" class="uppercase-field" oninput="onDiagnosisChange(); syncAll();">POST. FOSSA Hg (RESOLVING)</textarea>
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="appendTag('[operated]')">+ Add [operated]</button>
+          <button class="btn btn-sm" onclick="document.getElementById('ptDiagnosis').value='SDH (CHRONIC) [operated]'; onDiagnosisChange(); syncAll();">Sample: Chronic SDH [operated]</button>
+          <button class="btn btn-sm" onclick="document.getElementById('ptDiagnosis').value='POST. FOSSA Hg (RESOLVING)'; onDiagnosisChange(); syncAll();">Sample: Post. Fossa Hg</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: OT NOTE -->
+    <div id="panel-ot" class="tab-panel">
+      <div class="card">
+        <h3><span>4. Operation (OT) Note — Auto-unlocked by [operated]</span></h3>
+        <div class="grid-3">
+          <div><label>Date of Operation</label><input id="otDate" type="text" class="uppercase-field" oninput="syncAll()"></div>
+          <div><label>Time</label><input id="otTime" type="text" class="uppercase-field" oninput="syncAll()"></div>
+          <div><label>Indication</label><input id="otIndication" type="text" class="uppercase-field" oninput="syncAll()"></div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Name of Operation / Procedure</label>
+          <input id="otName" type="text" class="uppercase-field" oninput="syncAll()">
+        </div>
+        <div style="margin-top:10px;">
+          <label>Chief Surgeon(s) — Multi-select</label>
+          <div class="check-grid" id="otChiefSurgeons">
+            <label class="check-pill"><input type="checkbox" value="PROF. DR. TOFAEL HOSSAIN BHUIYAN" onchange="syncAll()"> Prof. Dr. Tofael Hossain Bhuiyan</label>
+            <label class="check-pill"><input type="checkbox" value="DR. SHAHNEWAJ BISWAS" onchange="syncAll()"> Dr. Shahnewaj Biswas</label>
+            <label class="check-pill"><input type="checkbox" value="DR. FARHAD HOSSAIN" onchange="syncAll()"> Dr. Farhad Hossain</label>
+            <label class="check-pill"><input type="checkbox" value="DR. RUHUL MUKTADIR RANJU" onchange="syncAll()"> Dr. Ruhul Muktadir Ranju</label>
+            <label class="check-pill"><input type="checkbox" value="DR. NARAYAN" onchange="syncAll()"> Dr. Narayan</label>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Assistant Surgeon(s) — Multi-select</label>
+          <div class="check-grid" id="otAssistSurgeons">
+            <label class="check-pill"><input type="checkbox" value="DR. AMJAD HOSSAIN" onchange="syncAll()"> Dr. Amjad Hossain</label>
+            <label class="check-pill"><input type="checkbox" value="DR. SOHRAB" onchange="syncAll()"> Dr. Sohrab</label>
+            <label class="check-pill"><input type="checkbox" value="DR. SHOJIB" onchange="syncAll()"> Dr. Shojib</label>
+            <label class="check-pill"><input type="checkbox" value="DR. MAHIM" onchange="syncAll()"> Dr. Mahim</label>
+            <label class="check-pill"><input type="checkbox" value="DR. SHORIF" onchange="syncAll()"> Dr. Shorif</label>
+            <label class="check-pill"><input type="checkbox" value="DR. EMU" onchange="syncAll()"> Dr. Emu</label>
+            <label class="check-pill"><input type="checkbox" value="DR. NASIM" onchange="syncAll()"> Dr. Nasim</label>
+            <label class="check-pill"><input type="checkbox" value="DR. SHUVO" onchange="syncAll()"> Dr. Shuvo</label>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label>Anaesthetist(s)</label>
+            <input id="otAnaesthetist" type="text" class="uppercase-field" value="ASSO. PROF. DR. TAIFUR RAHMAN" oninput="syncAll()">
+          </div>
+          <div>
+            <label>Type of Anaesthesia</label>
+            <div class="check-grid" id="otAnaesType">
+              <label class="check-pill"><input type="checkbox" value="G/A" onchange="syncAll()"> G/A</label>
+              <label class="check-pill"><input type="checkbox" value="SAB" onchange="syncAll()"> SAB</label>
+              <label class="check-pill"><input type="checkbox" value="LOCAL" onchange="syncAll()"> LOCAL</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: INVESTIGATIONS -->
+    <div id="panel-investigations" class="tab-panel">
+      <div class="card">
+        <h3>
+          <span>5. Pathology & Imaging Investigations</span>
+          <label style="display:inline-flex; align-items:center; gap:5px; margin:0;">
+            <input type="checkbox" id="invImportantOnly" onchange="renderInvestigations(); syncAll();" style="width:auto;">
+            Show Important Findings Only in Print
+          </label>
+        </h3>
+        <div class="grid-4" style="margin-bottom:10px;">
+          <div>
+            <label>Quick Add from BD Catalog</label>
+            <select id="invCatalogSelect" onchange="applyInvCatalog()">
+              <option value="">-- Select Test --</option>
+              <option value="CBC|Haemoglobin|g/dL|M:13-18, F:12-16">CBC - Haemoglobin</option>
+              <option value="CBC|White Blood Cells|10^9/L|4.0-11.0">CBC - WBC</option>
+              <option value="CBC|Platelets|10^9/L|150-450">CBC - Platelets</option>
+              <option value="CBC|ESR (Westergren)|mm in 1st hr|M:0-10, F:0-20">CBC - ESR</option>
+              <option value="Renal|S. Creatinine|mg/dL|M:0.7-1.2, F:0.5-1.0">S. Creatinine</option>
+              <option value="Electrolytes|Sodium (Na+)|mmol/L|135-145">S. Electrolytes - Na+</option>
+              <option value="Electrolytes|Potassium (K+)|mmol/L|3.5-5.0">S. Electrolytes - K+</option>
+              <option value="Inflammatory|CRP|mg/L|&lt;6">CRP</option>
+              <option value="Imaging|CT Scan of Brain|Impression|Normal">CT Scan of Brain</option>
+              <option value="Imaging|MRI of Brain|Impression|Normal">MRI of Brain</option>
+            </select>
+          </div>
+          <div><label>Date</label><input id="invDate" type="text" value="19-12-2026"></div>
+          <div><label>Result / Impression</label><input id="invResult" type="text" placeholder="Value or Comment"></div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-primary btn-sm" style="width:100%;" onclick="addInvestigation()">+ Add Investigation</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:45px;">Inc.</th>
+              <th style="width:55px;">Imp.</th>
+              <th>Date</th>
+              <th>Category / Test</th>
+              <th>Result</th>
+              <th>Normal Range</th>
+              <th style="width:60px;">Del</th>
+            </tr>
+          </thead>
+          <tbody id="invTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 6: RX (TREATMENT ON DISCHARGE) -->
+    <div id="panel-rx" class="tab-panel">
+      <div class="card">
+        <h3><span>6. Treatment on Discharge (Rx) — Bilingual Builder</span></h3>
+        <div class="grid-4">
+          <div><label>Medicine Name & Power</label><input id="rxName" type="text" placeholder="TAB. FAROPEN 150MG"></div>
+          <div>
+            <label>Dose (বাংলা)</label>
+            <select id="rxDose">
+              <option>১+১+১</option>
+              <option>১+০+১</option>
+              <option>০+০+১</option>
+              <option>০+১+০</option>
+              <option>১+০+০</option>
+              <option>৩+৩+৩</option>
+              <option>২+২+২</option>
+              <option>১/২+০+১</option>
+              <option>১ বোতল স্যালাইন</option>
+            </select>
+          </div>
+          <div>
+            <label>Duration (বাংলা)</label>
+            <select id="rxDur">
+              <option>১ মাস</option>
+              <option>১৪ দিন</option>
+              <option>৭ দিন</option>
+              <option>৩-৫ দিন</option>
+              <option>চলবে</option>
+              <option>প্রয়োজনে</option>
+              <option>সপ্তাহে ১ বার</option>
+            </select>
+          </div>
+          <div>
+            <label>Special Instruction</label>
+            <select id="rxInst">
+              <option value="">-- Optional --</option>
+              <option>খাবার পূর্বে</option>
+              <option>খাবার পর</option>
+              <option>প্রেশার ১২০/৮০ এর সমান বা বেশি হলে খাওয়াবেন</option>
+              <option>ঘুমের জন্য</option>
+              <option>মাথা ঘুরালে খাবেন</option>
+              <option>শুধু জ্বর ব্যথা হলে খাওয়াবেন</option>
+              <option>ছটফট/ অস্থিরতা করলে খাওয়াবেন</option>
+              <option>রগে টানের হিচকির জন্য প্রয়োজনে খাওয়াবেন</option>
+              <option>শিরা পথে ১০ ফোঁটা প্রতি মিনিটে</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="btn btn-primary btn-sm" onclick="addRx()">+ Add Medication</button>
+          <span style="font-size:11.5px; color:var(--muted);">* Any drug containing <strong>প্রেসার ১২০/৮০</strong> automatically prepares the 3x Daily BP Chart for printing.</span>
+        </div>
+
+        <!-- NG Feeding Generator -->
+        <div style="margin-top:12px; padding:10px; background:#f8fafc; border:1px solid var(--border); border-radius:6px;">
+          <strong style="font-size:12px;">NG Feeding Generator (বাংলা):</strong>
+          <div class="grid-4" style="margin-top:6px;">
+            <div><label>খাবার (মিলি)</label><input id="ngFood" type="number" value="200"></div>
+            <div><label>পানি (মিলি)</label><input id="ngWater" type="number" value="100"></div>
+            <div><label>সময় (ঘণ্টা পরপর)</label><input id="ngInterval" type="number" value="2"></div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn btn-sm" style="width:100%;" onclick="addNGFeeding()">+ Add NG Feeding Advice</button>
+            </div>
+          </div>
+        </div>
+
+        <table style="margin-top:12px;">
+          <thead>
+            <tr>
+              <th style="width:40px;">#</th>
+              <th>Medicine</th>
+              <th>Dose</th>
+              <th>Duration</th>
+              <th>Instruction</th>
+              <th style="width:60px;">Del</th>
+            </tr>
+          </thead>
+          <tbody id="rxTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 7: ONGOING TX (DRB BLANK PAGE) -->
+    <div id="panel-ongoing" class="tab-panel">
+      <div class="card">
+        <h3>
+          <span>7. Ongoing Treatment (Discharge With Risk Bond)</span>
+          <button class="btn btn-sm" onclick="insertDRBTemplate()">Insert DRB Header Template</button>
+        </h3>
+        <textarea id="ongoingTxText" style="min-height:260px;" placeholder="Write ongoing inpatient/emergency treatment instructions here..." oninput="syncAll()"></textarea>
+      </div>
+    </div>
+
+    <!-- TAB 8: ADVICE -->
+    <div id="panel-advice" class="tab-panel">
+      <div class="card">
+        <h3><span>8. Advice on Discharge (উপদেশ)</span></h3>
+        <div class="check-grid" id="advicePresets"></div>
+        <div style="margin-top:10px; display:flex; gap:8px;">
+          <input id="customAdviceInput" type="text" placeholder="Add custom Bengali or English advice...">
+          <button class="btn btn-primary btn-sm" onclick="addCustomAdvice()">+ Add</button>
+        </div>
+        <ul id="adviceList" style="margin-top:10px; padding-left:18px; font-size:13px;"></ul>
+      </div>
+    </div>
+
+    <!-- TAB 9: CASE SUMMARY (AI AGENT) -->
+    <div id="panel-summary" class="tab-panel">
+      <div class="card">
+        <h3>
+          <span>9. AI Case Summary / Referral Writer</span>
+          <select id="caseSummaryMode" style="width:auto;">
+            <option value="discharge">Discharge Case Summary</option>
+            <option value="referral">Referral Note</option>
+          </select>
+        </h3>
+        <div style="margin-bottom:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="generateAICaseSummary()">Generate Summary</button>
+          <span id="summaryStatus" style="font-size:12px; color:var(--muted);"></span>
+        </div>
+        <textarea id="caseSummaryText" style="min-height:220px;" placeholder="AI-generated or manual case summary will appear here..." oninput="syncAll()"></textarea>
+      </div>
+    </div>
+
+    <!-- TAB 10: DATA FLOW & RESEARCH -->
+    <div id="panel-dataflow" class="tab-panel">
+      <div id="dataFlowControls" class="card no-print">
+        <h3>
+          <span>10. Data Flow & Monthly Research Analytics</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <select id="dfMonthFilter" style="width:auto;" onchange="renderDataFlow()">
+              <option value="ALL">All Months</option>
+              <option value="2026-12">December 2026</option>
+              <option value="2026-11">November 2026</option>
+            </select>
+            <select id="dfOrientation" style="width:auto;">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="printMode('dataflow')">Print Data Flow Report</button>
+            <button class="btn btn-sm" onclick="exportCSV()">Export CSV</button>
+          </div>
+        </h3>
+        <div class="check-grid" style="margin-bottom:10px;">
+          <label class="check-pill"><input type="checkbox" id="dfIncKPI" checked onchange="renderDataFlow()"> KPI Summary</label>
+          <label class="check-pill"><input type="checkbox" id="dfIncDisease" checked onchange="renderDataFlow()"> Disease Table</label>
+          <label class="check-pill"><input type="checkbox" id="dfIncOp" checked onchange="renderDataFlow()"> Operation Table</label>
+          <label class="check-pill"><input type="checkbox" id="dfIncComorb" checked onchange="renderDataFlow()"> Comorbidities</label>
+          <label class="check-pill"><input type="checkbox" id="dfIncCases" checked onchange="renderDataFlow()"> Saved Cases List</label>
+          <label class="check-pill"><input type="checkbox" id="dfIncChart" checked onchange="renderDataFlow()"> Chart Snapshot</label>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label>Chart Dataset</label>
+            <select id="dfChartMetric" onchange="renderDataFlow()">
+              <option value="diseases">Admitted Diseases</option>
+              <option value="outcomes">Discharge Outcomes</option>
+              <option value="comorbidities">Known Comorbidities</option>
+            </select>
+          </div>
+          <div>
+            <label>Chart Type</label>
+            <select id="dfChartType" onchange="renderDataFlow()">
+              <option value="pie">Pie Chart</option>
+              <option value="doughnut">Doughnut Chart</option>
+              <option value="bar">Bar Chart</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-sm" style="width:100%;" onclick="downloadChartPNG()">Download Chart PNG</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Printable Data Flow Report -->
+      <div id="dataFlowPrintSheet" class="print-sheet">
+        <div class="print-header">
+          <p class="hosp-name">RANGPUR COMMUNITY MEDICAL COLLEGE HOSPITAL</p>
+          <p class="dept-name">DEPARTMENT OF NEUROSURGERY</p>
+          <div class="doc-title">MONTHLY RESEARCH DATA FLOW REPORT</div>
+          <div style="font-size:11px; margin-top:2px;" id="dfReportMeta"></div>
+        </div>
+        <div id="dfKPISection" class="kpi-grid"></div>
+        <div id="dfDiseaseSection"></div>
+        <div id="dfOpSection"></div>
+        <div id="dfComorbSection"></div>
+        <div id="dfCasesSection"></div>
+        <div id="dfChartSection" style="max-width:460px; margin:14px auto;">
+          <canvas id="dfChartCanvas"></canvas>
+          <img id="dfChartSnapshot" class="hidden" style="width:100%; max-width:460px; display:block; margin:0 auto;" alt="Chart Snapshot" />
+        </div>
+        <div class="print-footer">
+          <span>Software developed by DR. FAKHRUL HASAN, Registrar, Neurosurgery.</span>
+          <span id="dfPrintTime"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 11: PRINT SETUP & PREVIEW -->
+    <div id="panel-print" class="tab-panel">
+      <div class="card no-print">
+        <h3>
+          <span>11. Microsoft Word–Style Page Setup & Print Preview</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="printMode('summary')">Print Summary</button>
+            <button class="btn btn-dark btn-sm" onclick="printMode('bp')">Print BP Chart</button>
+            <button class="btn btn-dark btn-sm" onclick="printMode('rbs')">Print RBS Chart</button>
+            <button class="btn btn-warning btn-sm" onclick="printMode('dataflow')">Data Flow Report</button>
+          </div>
+        </h3>
+        <div class="grid-4">
+          <div><label>Hospital Header Size (px)</label><input id="cfgHospSize" type="number" value="22" oninput="applyPageSetup()"></div>
+          <div><label>Dept Header Size (Auto -2px)</label><input id="cfgDeptSize" type="number" value="20" readonly></div>
+          <div><label>Body Font Size (px)</label><input id="cfgBodySize" type="number" value="12.5" step="0.5" oninput="applyPageSetup()"></div>
+          <div>
+            <label>Rx Columns</label>
+            <select id="cfgRxCols" onchange="applyPageSetup()">
+              <option value="2">2 Columns</option>
+              <option value="1">1 Column</option>
+            </select>
+          </div>
+          <div><label>Top/Bottom Margin (mm)</label><input id="cfgMarginTB" type="number" value="12" oninput="applyPageSetup()"></div>
+          <div><label>Left/Right Margin (mm)</label><input id="cfgMarginLR" type="number" value="12" oninput="applyPageSetup()"></div>
+          <div>
+            <label>Page Border</label>
+            <select id="cfgBorderStyle" onchange="applyPageSetup()">
+              <option value="none">None</option>
+              <option value="solid">Solid</option>
+              <option value="double">Double</option>
+            </select>
+          </div>
+          <div><label>Profile/OT Font Size (px)</label><input id="cfgProfileSize" type="number" value="12.5" step="0.5" oninput="applyPageSetup()"></div>
+        </div>
+      </div>
+
+      <!-- SUMMARY PRINT SHEET -->
+      <div id="summaryPrintSheet" class="print-sheet">
+        <div class="print-header">
+          <p class="hosp-name">RANGPUR COMMUNITY MEDICAL COLLEGE HOSPITAL</p>
+          <p class="dept-name">DEPARTMENT OF NEUROSURGERY</p>
+          <div class="doc-title">DISCHARGE SUMMARY</div>
+        </div>
+        <div id="pProfile" class="print-profile-block"></div>
+        <div id="pDiagnosis"></div>
+        <div id="pOTNote" class="print-ot-block"></div>
+        <div id="pRx"></div>
+        <div id="pOngoing"></div>
+        <div id="pAdvice"></div>
+        <div id="pCaseSummary"></div>
+        <div id="pInvestigations"></div>
+        <div class="print-footer">
+          <span>Software developed by DR. FAKHRUL HASAN, Registrar, Neurosurgery.</span>
+          <span id="pFooterRight"></span>
+        </div>
+      </div>
+
+      <!-- SEPARATE BP CHART SHEET -->
+      <div id="bpPrintSheet" class="print-sheet">
+        <div class="print-header">
+          <p class="hosp-name">RANGPUR COMMUNITY MEDICAL COLLEGE HOSPITAL</p>
+          <p class="dept-name">DEPARTMENT OF NEUROSURGERY</p>
+          <div class="doc-title">BLOOD PRESSURE (BP) MONITORING CHART (3× DAILY)</div>
+        </div>
+        <div id="bpPatientLine" style="margin-bottom:8px; font-weight:700;"></div>
+        <table>
+          <thead><tr><th>Date</th><th>Morning (সকাল)</th><th>Afternoon (দুপুর)</th><th>Night (রাত)</th><th>Remarks</th></tr></thead>
+          <tbody id="bpChartRows"></tbody>
+        </table>
+        <div class="print-footer">
+          <span>Software developed by DR. FAKHRUL HASAN, Registrar, Neurosurgery.</span>
+          <span>Target BP: 120/80 – 140/90 mmHg</span>
+        </div>
+      </div>
+
+      <!-- SEPARATE RBS / INSULIN CHART SHEET -->
+      <div id="rbsPrintSheet" class="print-sheet">
+        <div class="print-header">
+          <p class="hosp-name">RANGPUR COMMUNITY MEDICAL COLLEGE HOSPITAL</p>
+          <p class="dept-name">DEPARTMENT OF NEUROSURGERY</p>
+          <div class="doc-title">RBS &amp; 10 PM INSULIN MONITORING CHART</div>
+        </div>
+        <div id="rbsPatientLine" style="margin-bottom:8px; font-weight:700;"></div>
+        <table>
+          <thead><tr><th>Date</th><th>FBS / Morning</th><th>2ABF / Noon</th><th>RBS / Night</th><th>10 PM Insulin Dose</th></tr></thead>
+          <tbody id="rbsChartRows"></tbody>
+        </table>
+        <div class="print-footer">
+          <span>Software developed by DR. FAKHRUL HASAN, Registrar, Neurosurgery.</span>
+          <span>RBS/Insulin Chart</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERSISTENT DEVELOPER FOOTER -->
+  <div class="app-footer no-print">
+    Software developed by DR. FAKHRUL HASAN, Registrar, Neurosurgery.
+  </div>
+
+  <script>
+    const ADVICE_PRESETS = [
+      "নিয়মিত ওষুধ খাবেন।",
+      "ব্লাড প্রেশার ১২০/৮০ থেকে ১৪০/৯০ এর মধ্যে রাখার চেষ্টা করবেন।",
+      "২১ দিন পর পর নাকের নল, প্রস্রাবের নল পরিবর্তন করবেন।",
+      "Wheel Chair এ বসাবেন।",
+      "WALKER দিয়ে হাঁটানোর ব্যবস্থা করবেন।",
+      "ওষুধ চলাকালীন সময়ে পাতে তেল-চর্বি জাতীয় খাবার খাওয়াবেন না।",
+      "ঝিকুনি / খিঁচুনি হলে নিকটস্থ প্রাথমিক স্বাস্থ্য কেন্দ্রে দ্রুত নিয়ে যাবেন।",
+      "১মাস পর CT Scan of Brain, S.electrolytes পরীক্ষা করে অধ্যাপক ডাঃ তোফায়েল হোসেন ভূঁইয়া স্যার কে দেখাবেন।",
+      "Pneumatic Bed ব্যবহার করবেন।",
+      "২ ঘণ্টা পর পর কাত/পাশ ঘুরায় দিবেন।",
+      "Physiotherapy (Limb/Speech) দিবেন যদি প্রেশার ১২০/৮০-১৪০/৯০ এর মধ্যে থাকে।",
+      "Exercise Jelly Ball চাপবেন।",
+      "নিচে হয়ে/হেলে কাজ করবেন না, হাই কমোড ব্যবহার করবেন।",
+      "Lumbar Corset / Taylor Spine Belt ব্যবহার করবেন।",
+      "Cervical Collar বেল্ট ব্যবহার করবেন।"
+    ];
+
+    let state = {
+      rx: [],
+      advice: [],
+      investigations: [],
+      profileImgBase64: '',
+      historyImgBase64: ''
+    };
+    let dfChartInstance = null;
+
+    function initApp() {
+      const savedKey = localStorage.getItem('rcmch_gemini_key');
+      if (savedKey) document.getElementById('geminiApiKey').value = savedKey;
+      renderAdvicePresets();
+      loadSampleCase();
+      buildEmptyChartRows();
+      checkRetentionReminder();
+      onDiagnosisChange();
+      onDischargeTypeChange();
+      applyPageSetup();
+      syncAll();
+    }
+
+    function loadSampleCase() {
+      document.getElementById('ptHN').value = '04963/12/2026';
+      document.getElementById('ptAdmId').value = '01123/12/2026';
+      document.getElementById('ptName').value = 'MD. SHOHIDUL ISLAM';
+      document.getElementById('ptAgeGender').value = '70Y 4D/Male';
+      document.getElementById('ptPhone').value = '01722644001';
+      document.getElementById('ptAddress').value = 'TOPAMARI, NILPHAMARI';
+      document.getElementById('ptBed').value = '5TH.F.NEURO-21';
+      document.getElementById('ptAdmDate').value = '16 Dec 2026 11:28 PM';
+      document.getElementById('ptDisDate').value = '20 Dec 2026';
+      document.getElementById('ptDiagnosis').value = 'POST. FOSSA Hg (RESOLVING)';
+      state.rx = [
+        { name: 'TAB. FAROPEN 150MG', dose: '১+১+১', dur: '১৪ দিন', inst: '' },
+        { name: 'TAB. NEUROCET 500MG', dose: '১+০+১', dur: '২ মাস', inst: '' },
+        { name: 'TAB. BIZORAN 5/20', dose: '০+০+১', dur: 'চলবে', inst: 'প্রেশার ১২০/৮০ এর সমান বা বেশি হলে খাওয়াবেন' },
+        { name: 'TAB. ESONIX 20MG MUPS', dose: '১+০+১', dur: '১ মাস', inst: 'খাবার পূর্বে' },
+        { name: 'TAB. OMIDON 10MG', dose: '১+১+১', dur: 'প্রয়োজনে', inst: 'খাবার পূর্বে' },
+        { name: 'TAB. REVERSAIR 10MG', dose: '০+০+১', dur: '১ মাস', inst: '' },
+        { name: 'TAB. RIVOTRIL 1MG', dose: '০+০+১', dur: 'চলবে', inst: 'ঘুমের জন্য' }
+      ];
+      state.investigations = [
+        { include: true, important: true, date: '17-12-2026', name: 'CBC - WBC', result: '12.8 x10^9/L', range: '4.0-11.0 x10^9/L' },
+        { include: true, important: true, date: '17-12-2026', name: 'CBC - ESR', result: '55 mm', range: 'M: 0-10 mm' },
+        { include: true, important: true, date: '17-12-2026', name: 'S. Creatinine', result: '1.58 mg/dL', range: '0.7-1.2 mg/dL' },
+        { include: true, important: true, date: '17-12-2026', name: 'S. Electrolytes - Na+', result: '130.8 mmol/L', range: '135-145 mmol/L' },
+        { include: true, important: false, date: '19-12-2026', name: 'S. Electrolytes - Na+', result: '135.3 mmol/L', range: '135-145 mmol/L' }
+      ];
+      state.advice = [
+        'নাকের নল দিয়ে (২০০ মিলি খাবার + ১০০ মিলি পানি) ২ ঘণ্টা পরপর বসিয়ে খাওয়াবেন এবং খাওয়ানোর পর আরও ৩০ মিনিট বসিয়ে রাখবেন।',
+        'নিয়মিত ওষুধ খাবেন।',
+        'ব্লাড প্রেশার ১২০/৮০ থেকে ১৪০/৯০ এর মধ্যে রাখার চেষ্টা করবেন।',
+        '১মাস পর CT Scan of Brain, S.electrolytes পরীক্ষা করে অধ্যাপক ডাঃ তোফায়েল হোসেন ভূঁইয়া স্যার কে দেখাবেন।'
+      ];
+      renderRx();
+      renderInvestigations();
+      renderAdvice();
+      syncAll();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+      if (tab === 'dataflow') renderDataFlow();
+      if (tab === 'print') syncAll();
+    }
+
+    function onDiagnosisChange() {
+      const val = (document.getElementById('ptDiagnosis').value || '').toLowerCase();
+      const showOT = val.includes('[operated]');
+      document.getElementById('tabBtn-ot').classList.toggle('hidden-tab', !showOT);
+    }
+
+    function appendTag(tag) {
+      const el = document.getElementById('ptDiagnosis');
+      if (!el.value.toLowerCase().includes(tag.toLowerCase())) {
+        el.value = (el.value.trim() + ' ' + tag).trim();
+      }
+      onDiagnosisChange();
+      syncAll();
+    }
+
+    function onDischargeTypeChange() {
+      const val = document.getElementById('ptDisType').value;
+      const isDRB = val.includes('DRB');
+      document.getElementById('tabBtn-ongoing').classList.toggle('hidden-tab', !isDRB);
+      document.getElementById('tabBtn-summary').classList.toggle('hidden-tab', !isDRB);
+    }
+
+    function insertDRBTemplate() {
+      const name = document.getElementById('ptName').value;
+      document.getElementById('ongoingTxText').value =
+        `ONGOING TREATMENT (DISCHARGE WITH RISK BOND)\nPatient: ${name}\nDate: ${document.getElementById('ptDisDate').value}\n\n1. IV Fluids:\n2. Antibiotics:\n3. Analgesics / PPI:\n4. Monitoring (GCS, Vitals, BP, RBS):\n`;
+      syncAll();
+    }
+
+    function renderAdvicePresets() {
+      const box = document.getElementById('advicePresets');
+      box.innerHTML = ADVICE_PRESETS.map((a, i) => `
+        <button class="btn btn-sm" onclick="toggleAdvicePreset(${i})">+ ${a.slice(0, 36)}...</button>
+      `).join('');
+    }
+
+    function toggleAdvicePreset(i) {
+      const txt = ADVICE_PRESETS[i];
+      if (!state.advice.includes(txt)) state.advice.push(txt);
+      renderAdvice();
+      syncAll();
+    }
+
+    function addCustomAdvice() {
+      const inp = document.getElementById('customAdviceInput');
+      if (!inp.value.trim()) return;
+      state.advice.push(inp.value.trim());
+      inp.value = '';
+      renderAdvice();
+      syncAll();
+    }
+
+    function addNGFeeding() {
+      const f = document.getElementById('ngFood').value || 200;
+      const w = document.getElementById('ngWater').value || 100;
+      const iv = document.getElementById('ngInterval').value || 2;
+      state.advice.push(`নাকের নল দিয়ে (${f} মিলি খাবার + ${w} মিলি পানি) ${iv} ঘণ্টা পরপর বসিয়ে খাওয়াবেন এবং খাওয়ানোর পর আরও ৩০ মিনিট বসিয়ে রাখবেন।`);
+      renderAdvice();
+      syncAll();
+    }
+
+    function renderAdvice() {
+      document.getElementById('adviceList').innerHTML = state.advice.map((a, i) => `
+        <li style="margin-bottom:4px;">${a} <button class="btn btn-sm" style="padding:1px 6px; margin-left:6px;" onclick="state.advice.splice(${i},1); renderAdvice(); syncAll();">×</button></li>
+      `).join('');
+    }
+
+    function addRx() {
+      const name = document.getElementById('rxName').value.trim();
+      if (!name) return;
+      state.rx.push({
+        name,
+        dose: document.getElementById('rxDose').value,
+        dur: document.getElementById('rxDur').value,
+        inst: document.getElementById('rxInst').value
+      });
+      document.getElementById('rxName').value = '';
+      renderRx();
+      syncAll();
+    }
+
+    function renderRx() {
+      document.getElementById('rxTableBody').innerHTML = state.rx.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${r.name}</strong></td>
+          <td>${r.dose}</td>
+          <td>${r.dur}</td>
+          <td>${r.inst}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="state.rx.splice(${i},1); renderRx(); syncAll();">×</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function applyInvCatalog() {
+      const v = document.getElementById('invCatalogSelect').value;
+      if (!v) return;
+      const [cat, name, unit, range] = v.split('|');
+      document.getElementById('invResult').placeholder = `Result (${unit}) | Normal: ${range}`;
+    }
+
+    function addInvestigation() {
+      const v = document.getElementById('invCatalogSelect').value;
+      const [cat, name, unit, range] = v ? v.split('|') : ['Other', 'Custom Test', '', ''];
+      const res = document.getElementById('invResult').value.trim();
+      if (!res) return;
+      state.investigations.push({
+        include: true,
+        important: true,
+        date: document.getElementById('invDate').value,
+        name: `${cat} - ${name}`,
+        result: `${res} ${unit}`.trim(),
+        range
+      });
+      document.getElementById('invResult').value = '';
+      renderInvestigations();
+      syncAll();
+    }
+
+    function renderInvestigations() {
+      document.getElementById('invTableBody').innerHTML = state.investigations.map((inv, i) => `
+        <tr>
+          <td><input type="checkbox" ${inv.include ? 'checked' : ''} onchange="state.investigations[${i}].include=this.checked; syncAll();"></td>
+          <td><input type="checkbox" ${inv.important ? 'checked' : ''} onchange="state.investigations[${i}].important=this.checked; syncAll();"></td>
+          <td>${inv.date}</td>
+          <td>${inv.name}</td>
+          <td><strong>${inv.result}</strong></td>
+          <td>${inv.range}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="state.investigations.splice(${i},1); renderInvestigations(); syncAll();">×</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function getCheckedValues(containerId) {
+      return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map(i => i.value);
+    }
+
+    function syncAll() {
+      const name = document.getElementById('ptName').value;
+      const hn = document.getElementById('ptHN').value;
+      const diag = document.getElementById('ptDiagnosis').value;
+      const disDate = document.getElementById('ptDisDate').value;
+
+      document.getElementById('pProfile').innerHTML = `
+        <table>
+          <tr>
+            <td><strong>HN:</strong> ${hn}</td>
+            <td><strong>ADMISSION ID:</strong> ${document.getElementById('ptAdmId').value}</td>
+          </tr>
+          <tr>
+            <td><strong>NAME:</strong> ${name}</td>
+            <td><strong>ADMISSION DATE:</strong> ${document.getElementById('ptAdmDate').value}</td>
+          </tr>
+          <tr>
+            <td><strong>AGE/GENDER:</strong> ${document.getElementById('ptAgeGender').value}</td>
+            <td><strong>DISCHARGE DATE:</strong> ${disDate}</td>
+          </tr>
+          <tr>
+            <td><strong>PHONE:</strong> ${document.getElementById('ptPhone').value}</td>
+            <td><strong>BED NO:</strong> ${document.getElementById('ptBed').value}</td>
+          </tr>
+          <tr>
+            <td><strong>ADDRESS:</strong> ${document.getElementById('ptAddress').value}</td>
+            <td><strong>DISCHARGE TYPE:</strong> ${document.getElementById('ptDisType').value}</td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>PRIMARY CONSULTANT:</strong> ${document.getElementById('ptConsultant').value}</td>
+          </tr>
+        </table>`;
+
+      document.getElementById('pDiagnosis').innerHTML = `<div class="print-section-title">Diagnosis</div><div style="font-weight:700; text-transform:uppercase;">${diag}</div>`;
+
+      const showOT = diag.toLowerCase().includes('[operated]');
+      document.getElementById('pOTNote').innerHTML = showOT ? `
+        <div class="print-section-title">Operation (OT) Note</div>
+        <div><strong>Date/Time:</strong> ${document.getElementById('otDate').value} ${document.getElementById('otTime').value}</div>
+        <div><strong>Indication:</strong> ${document.getElementById('otIndication').value}</div>
+        <div><strong>Operation:</strong> ${document.getElementById('otName').value}</div>
+        <div><strong>Chief Surgeon(s):</strong> ${getCheckedValues('otChiefSurgeons').join(', ')}</div>
+        <div><strong>Assistant Surgeon(s):</strong> ${getCheckedValues('otAssistSurgeons').join(', ')}</div>
+        <div><strong>Anaesthesia:</strong> ${document.getElementById('otAnaesthetist').value} (${getCheckedValues('otAnaesType').join(', ')})</div>
+      ` : '';
+
+      const rxCols = document.getElementById('cfgRxCols')?.value === '2' ? 'rx-columns-2' : '';
+      document.getElementById('pRx').innerHTML = `
+        <div class="print-section-title">Treatment on Discharge (Rx)</div>
+        <div class="${rxCols}">
+          ${state.rx.map((r, i) => `
+            <div style="margin-bottom:6px; break-inside:avoid;">
+              <strong>${i + 1}. ${r.name}</strong><br/>
+              <span style="padding-left:14px;">${r.dose} — [${r.dur}] ${r.inst ? '(' + r.inst + ')' : ''}</span>
+            </div>
+          `).join('')}
+        </div>`;
+
+      const ong = document.getElementById('ongoingTxText').value.trim();
+      document.getElementById('pOngoing').innerHTML = ong ? `<div class="print-section-title">Ongoing Treatment</div><pre style="white-space:pre-wrap; font-family:inherit; margin:0;">${ong}</pre>` : '';
+
+      document.getElementById('pAdvice').innerHTML = `
+        <div class="print-section-title">Advice (উপদেশ)</div>
+        <ol style="margin:0; padding-left:18px;">${state.advice.map(a => `<li style="margin-bottom:2px;">${a}</li>`).join('')}</ol>`;
+
+      const csum = document.getElementById('caseSummaryText').value.trim();
+      document.getElementById('pCaseSummary').innerHTML = csum ? `<div class="print-section-title">Case Summary</div><pre style="white-space:pre-wrap; font-family:inherit; margin:0;">${csum}</pre>` : '';
+
+      const impOnly = document.getElementById('invImportantOnly').checked;
+      const filteredInv = state.investigations.filter(x => x.include && (!impOnly || x.important));
+      document.getElementById('pInvestigations').innerHTML = filteredInv.length ? `
+        <div class="print-section-title">Pathology & Imaging Investigations</div>
+        <table>
+          <thead><tr><th>Date</th><th>Test Name</th><th>Result</th><th>Normal Range</th></tr></thead>
+          <tbody>${filteredInv.map(x => `<tr><td>${x.date}</td><td>${x.name}</td><td><strong>${x.result}</strong></td><td>${x.range}</td></tr>`).join('')}</tbody>
+        </table>` : '';
+
+      document.getElementById('pFooterRight').textContent = `Prepared by: ${document.getElementById('ptPreparedBy').value} | Printed: ${new Date().toLocaleDateString()}`;
+      document.getElementById('bpPatientLine').textContent = `Patient: ${name} | HN: ${hn} | Discharge: ${disDate}`;
+      document.getElementById('rbsPatientLine').textContent = `Patient: ${name} | HN: ${hn} | Discharge: ${disDate}`;
+    }
+
+    function buildEmptyChartRows() {
+      const rows = Array.from({ length: 14 }, (_, i) => `<tr><td style="height:26px;">Day ${i + 1}</td><td></td><td></td><td></td><td></td></tr>`).join('');
+      document.getElementById('bpChartRows').innerHTML = rows;
+      document.getElementById('rbsChartRows').innerHTML = rows;
+    }
+
+    function applyPageSetup() {
+      const hosp = Number(document.getElementById('cfgHospSize').value) || 22;
+      const dept = Math.max(12, hosp - 2);
+      document.getElementById('cfgDeptSize').value = dept;
+      const r = document.documentElement.style;
+      r.setProperty('--hospital-font-size', hosp + 'px');
+      r.setProperty('--dept-font-size', dept + 'px');
+      r.setProperty('--body-font-size', (document.getElementById('cfgBodySize').value || 12.5) + 'px');
+      r.setProperty('--profile-font-size', (document.getElementById('cfgProfileSize').value || 12.5) + 'px');
+      r.setProperty('--ot-font-size', (document.getElementById('cfgProfileSize').value || 12.5) + 'px');
+      r.setProperty('--page-margin-top', (document.getElementById('cfgMarginTB').value || 12) + 'mm');
+      r.setProperty('--page-margin-bottom', (document.getElementById('cfgMarginTB').value || 12) + 'mm');
+      r.setProperty('--page-margin-left', (document.getElementById('cfgMarginLR').value || 12) + 'mm');
+      r.setProperty('--page-margin-right', (document.getElementById('cfgMarginLR').value || 12) + 'mm');
+      r.setProperty('--page-border-style', document.getElementById('cfgBorderStyle').value || 'none');
+      syncAll();
+    }
+
+    /* Storage & Saved Cases */
+    function getSavedCases() {
+      try { return JSON.parse(localStorage.getItem('rcmch_cases') || '[]'); } catch { return []; }
+    }
+
+    function saveCurrentCase() {
+      const cases = getSavedCases();
+      const record = {
+        id: Date.now(),
+        month: new Date().toISOString().slice(0, 7),
+        savedAt: new Date().toISOString(),
+        hn: document.getElementById('ptHN').value,
+        name: document.getElementById('ptName').value,
+        diagnosis: document.getElementById('ptDiagnosis').value,
+        operated: document.getElementById('ptDiagnosis').value.toLowerCase().includes('[operated]'),
+        operation: document.getElementById('otName').value,
+        dischargeType: document.getElementById('ptDisType').value,
+        comorbidities: getCheckedValues('comorbidityChecks'),
+        presentingHistory: document.getElementById('histPresenting').value,
+        pastHistory: document.getElementById('histPast').value
+      };
+      cases.unshift(record);
+      localStorage.setItem('rcmch_cases', JSON.stringify(cases));
+      alert('Case saved locally! Total saved cases: ' + cases.length);
+      renderDataFlow();
+    }
+
+    function importHistoryFromSaved() {
+      const cases = getSavedCases();
+      if (!cases.length) { alert('No saved cases found yet.'); return; }
+      const c = cases[0];
+      document.getElementById('histPresenting').value = c.presentingHistory || '';
+      document.getElementById('histPast').value = c.pastHistory || '';
+      alert(`Imported history from ${c.name} (${c.hn})`);
+      syncAll();
+    }
+
+    function checkRetentionReminder() {
+      const cases = getSavedCases();
+      const thirtyDays = 30 * 24 * 3600 * 1000;
+      const hasOld = cases.some(c => (Date.now() - new Date(c.savedAt).getTime()) > thirtyDays);
+      if (hasOld) document.getElementById('retentionBanner').classList.remove('hidden');
+    }
+
+    function deleteOldCases() {
+      const thirtyDays = 30 * 24 * 3600 * 1000;
+      const kept = getSavedCases().filter(c => (Date.now() - new Date(c.savedAt).getTime()) <= thirtyDays);
+      localStorage.setItem('rcmch_cases', JSON.stringify(kept));
+      dismissBanner();
+      renderDataFlow();
+    }
+
+    function dismissBanner() {
+      document.getElementById('retentionBanner').classList.add('hidden');
+    }
+
+    /* Data Flow & Charts */
+    function renderDataFlow() {
+      const all = getSavedCases();
+      const month = document.getElementById('dfMonthFilter').value;
+      const cases = month === 'ALL' ? all : all.filter(c => c.month === month);
+      document.getElementById('dfReportMeta').textContent = `Filter: ${month === 'ALL' ? 'All Months' : month} | Total Records: ${cases.length}`;
+      document.getElementById('dfPrintTime').textContent = `Printed: ${new Date().toLocaleString()}`;
+
+      const total = cases.length;
+      const ops = cases.filter(c => c.operated).length;
+      const deaths = cases.filter(c => c.dischargeType === 'Death').length;
+      const drb = cases.filter(c => (c.dischargeType || '').includes('DRB')).length;
+      const mortality = total ? ((deaths / total) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('dfKPISection').style.display = document.getElementById('dfIncKPI').checked ? 'grid' : 'none';
+      document.getElementById('dfKPISection').innerHTML = `
+        <div class="kpi-box"><div class="kpi-label">Total Patients</div><div class="kpi-val">${total}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Operations</div><div class="kpi-val">${ops}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Deaths</div><div class="kpi-val">${deaths}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Mortality %</div><div class="kpi-val">${mortality}%</div></div>
+        <div class="kpi-box"><div class="kpi-label">DRB Cases</div><div class="kpi-val">${drb}</div></div>
+      `;
+
+      const countMap = (arr) => arr.reduce((acc, k) => { if (!k) return acc; acc[k] = (acc[k] || 0) + 1; return acc; }, {});
+      const disMap = countMap(cases.map(c => c.diagnosis));
+      const opMap = countMap(cases.filter(c => c.operated).map(c => c.operation || 'Unspecified Operation'));
+      const comMap = countMap(cases.flatMap(c => c.comorbidities || []));
+      const outMap = countMap(cases.map(c => c.dischargeType));
+
+      const makeTable = (title, map) => `
+        <div class="print-section-title">${title}</div>
+        <table><thead><tr><th>Item</th><th style="width:90px;">Count</th></tr></thead>
+        <tbody>${Object.entries(map).map(([k, v]) => `<tr><td>${k}</td><td><strong>${v}</strong></td></tr>`).join('') || '<tr><td colspan="2">No data</td></tr>'}</tbody></table>`;
+
+      document.getElementById('dfDiseaseSection').innerHTML = document.getElementById('dfIncDisease').checked ? makeTable('Admitted Diseases Breakdown', disMap) : '';
+      document.getElementById('dfOpSection').innerHTML = document.getElementById('dfIncOp').checked ? makeTable('Operations Performed', opMap) : '';
+      document.getElementById('dfComorbSection').innerHTML = document.getElementById('dfIncComorb').checked ? makeTable('Known Comorbidities', comMap) : '';
+      document.getElementById('dfCasesSection').innerHTML = document.getElementById('dfIncCases').checked ? `
+        <div class="print-section-title">Saved Cases Log</div>
+        <table><thead><tr><th>HN</th><th>Name</th><th>Diagnosis</th><th>Type</th></tr></thead>
+        <tbody>${cases.map(c => `<tr><td>${c.hn}</td><td>${c.name}</td><td>${c.diagnosis}</td><td>${c.dischargeType}</td></tr>`).join('') || '<tr><td colspan="4">No saved cases yet</td></tr>'}</tbody></table>` : '';
+
+      const metric = document.getElementById('dfChartMetric').value;
+      const chartDataMap = metric === 'diseases' ? disMap : metric === 'outcomes' ? outMap : comMap;
+      const ctx = document.getElementById('dfChartCanvas');
+      if (dfChartInstance) dfChartInstance.destroy();
+      const incChart = document.getElementById('dfIncChart').checked;
+      document.getElementById('dfChartSection').style.display = incChart ? 'block' : 'none';
+      if (incChart && typeof Chart !== 'undefined') {
+        dfChartInstance = new Chart(ctx, {
+          type: document.getElementById('dfChartType').value,
+          data: {
+            labels: Object.keys(chartDataMap).length ? Object.keys(chartDataMap) : ['No Data'],
+            datasets: [{
+              label: metric,
+              data: Object.values(chartDataMap).length ? Object.values(chartDataMap) : [1],
+              backgroundColor: ['#1d4ed8', '#0f766e', '#b45309', '#b91c1c', '#6d28d9', '#334155']
+            }]
+          },
+          options: { responsive: true, animation: false }
+        });
+      }
+    }
+
+    function downloadChartPNG() {
+      const c = document.getElementById('dfChartCanvas');
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = 'rcmch-dataflow-chart.png';
+      a.click();
+    }
+
+    /* Printing Modes */
+    function printMode(mode) {
+      document.body.className = `print-${mode}-only`;
+      if (mode === 'dataflow') {
+        renderDataFlow();
+        const canvas = document.getElementById('dfChartCanvas');
+        const snap = document.getElementById('dfChartSnapshot');
+        if (canvas && snap) {
+          snap.src = canvas.toDataURL('image/png');
+        }
+      } else {
+        syncAll();
+      }
+      setTimeout(() => window.print(), 150);
+    }
+
+    /* Image OCR Helpers */
+    function handleImgPreview(input, previewId, stateKey) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state[stateKey] = e.target.result;
+        const img = document.getElementById(previewId);
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearHistoryImage() {
+      state.historyImgBase64 = '';
+      document.getElementById('historyImgInput').value = '';
+      document.getElementById('historyImgPreview').classList.add('hidden');
+      document.getElementById('historyOcrStatus').textContent = '';
+    }
+
+    async function extractProfileOCR() {
+      const status = document.getElementById('profileOcrStatus');
+      const key = document.getElementById('geminiApiKey').value.trim();
+      if (!state.profileImgBase64) { status.textContent = 'Please select an image first.'; return; }
+      if (!key) { status.textContent = 'Offline mode: enter a Gemini API key to run live OCR.'; return; }
+      status.textContent = 'Extracting profile...';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: 'Extract patient profile as JSON with keys: hn, admissionId, name, ageGender, phone, address, bed, admissionDate, dischargeDate.' },
+                { inline_data: { mime_type: 'image/jpeg', data: state.profileImgBase64.split(',')[1] } }
+              ]
+            }]
+          })
+        });
+        const data = await res.json();
+        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const match = txt.match(/\{[\s\S]*\}/);
+        if (match) {
+          const obj = JSON.parse(match[0]);
+          if (obj.hn) document.getElementById('ptHN').value = obj.hn;
+          if (obj.admissionId) document.getElementById('ptAdmId').value = obj.admissionId;
+          if (obj.name) document.getElementById('ptName').value = obj.name;
+          if (obj.ageGender) document.getElementById('ptAgeGender').value = obj.ageGender;
+          if (obj.phone) document.getElementById('ptPhone').value = obj.phone;
+          if (obj.address) document.getElementById('ptAddress').value = obj.address;
+          syncAll();
+          status.textContent = 'Profile extracted!';
+        } else {
+          status.textContent = 'Could not parse structured JSON from response.';
+        }
+      } catch (e) {
+        status.textContent = 'Error calling Gemini API.';
+      }
+    }
+
+    async function extractHistoryOCR() {
+      const status = document.getElementById('historyOcrStatus');
+      const key = document.getElementById('geminiApiKey').value.trim();
+      if (!state.historyImgBase64) { status.textContent = 'Please select a clinical note image first.'; return; }
+      if (!key) { status.textContent = 'Offline mode: enter a Gemini API key in Tab 1 to run live History OCR.'; return; }
+      status.textContent = 'Extracting history with AI...';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: 'Extract clinical history as JSON with keys: presentingHistory (string), pastHistory (string), comorbidities (array of strings matching HTN, DM, CKD, IHD / CAD, COPD / Asthma, CVD / Stroke, Seizure Disorder, Malignancy).' },
+                { inline_data: { mime_type: 'image/jpeg', data: state.historyImgBase64.split(',')[1] } }
+              ]
+            }]
+          })
+        });
+        const data = await res.json();
+        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const match = txt.match(/\{[\s\S]*\}/);
+        if (match) {
+          const obj = JSON.parse(match[0]);
+          if (obj.presentingHistory) document.getElementById('histPresenting').value = obj.presentingHistory;
+          if (obj.pastHistory) document.getElementById('histPast').value = obj.pastHistory;
+          if (Array.isArray(obj.comorbidities)) {
+            document.querySelectorAll('#comorbidityChecks input').forEach(cb => {
+              cb.checked = obj.comorbidities.some(x => x.toLowerCase().includes(cb.value.toLowerCase()));
+            });
+          }
+          syncAll();
+          status.textContent = 'History extracted and populated!';
+        } else {
+          status.textContent = 'Could not parse JSON from AI response.';
+        }
+      } catch (e) {
+        status.textContent = 'Error calling Gemini API.';
+      }
+    }
+
+    function generateAICaseSummary() {
+      const mode = document.getElementById('caseSummaryMode').value;
+      const name = document.getElementById('ptName').value;
+      const age = document.getElementById('ptAgeGender').value;
+      const diag = document.getElementById('ptDiagnosis').value;
+      const hist = document.getElementById('histPresenting').value || 'Not recorded';
+      const comorbs = getCheckedValues('comorbidityChecks').join(', ') || 'None documented';
+      document.getElementById('caseSummaryText').value =
+        `${mode.toUpperCase()} CASE SUMMARY\n` +
+        `Patient: ${name} (${age}), HN: ${document.getElementById('ptHN').value}\n` +
+        `Diagnosis: ${diag}\n` +
+        `Comorbidities: ${comorbs}\n` +
+        `Presenting History: ${hist}\n` +
+        `Discharge Type: ${document.getElementById('ptDisType').value}\n` +
+        `Prepared by: ${document.getElementById('ptPreparedBy').value}`;
+      document.getElementById('summaryStatus').textContent = 'Summary generated.';
+      syncAll();
+    }
+
+    /* Export & Gmail Backup */
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(getSavedCases(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rcmch-neurosurgery-cases.json';
+      a.click();
+    }
+
+    function exportCSV() {
+      const cases = getSavedCases();
+      const rows = [['HN', 'Name', 'Diagnosis', 'Operated', 'Operation', 'DischargeType', 'Month']];
+      cases.forEach(c => rows.push([c.hn, c.name, c.diagnosis, c.operated, c.operation, c.dischargeType, c.month]));
+      const csv = rows.map(r => r.map(x => `"${String(x || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rcmch-neurosurgery-dataflow.csv';
+      a.click();
+    }
+
+    function saveToGmail() {
+      const subject = encodeURIComponent(`RcMCH Discharge Backup - ${document.getElementById('ptName').value} (${document.getElementById('ptHN').value})`);
+      const body = encodeURIComponent(`Diagnosis: ${document.getElementById('ptDiagnosis').value}\nDischarge Date: ${document.getElementById('ptDisDate').value}\nTotal Saved Cases: ${getSavedCases().length}`);
+      window.open(`mailto:?subject=${subject}&body=${body}`, '_blank');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+
+  <!-- CLOUD SYNC SETTINGS MODAL (ONLINE VERSION) -->
+  <div id="cloudModal" class="hidden no-print" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:100; display:flex; align-items:center; justify-content:center; padding:14px;">
+    <div class="card" style="max-width:620px; width:100%; max-height:90vh; overflow:auto; margin:0;">
+      <h3>
+        <span>Online Cloud Sync (Supabase / REST API)</span>
+        <button class="btn btn-sm" onclick="toggleCloudModal()">Close</button>
+      </h3>
+      <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+        Connect your own free <strong>Supabase</strong> project (or any HTTPS JSON endpoint) to sync discharge cases across devices while keeping offline queue support.
+      </p>
+      <div class="grid-2">
+        <div>
+          <label>Supabase Project URL (or REST Endpoint)</label>
+          <input id="cloudUrl" type="text" placeholder="https://xxxx.supabase.co" onchange="saveCloudConfig()">
+        </div>
+        <div>
+          <label>Supabase Anon Key / Bearer Token</label>
+          <input id="cloudKey" type="password" placeholder="eyJ..." onchange="saveCloudConfig()">
+        </div>
+        <div>
+          <label>Table Name (Supabase)</label>
+          <input id="cloudTable" type="text" value="discharge_cases" onchange="saveCloudConfig()">
+        </div>
+        <div>
+          <label>Department / Ward Tag</label>
+          <input id="cloudDept" type="text" value="RcMCH-Neurosurgery" onchange="saveCloudConfig()">
+        </div>
+      </div>
+      <div class="cloud-box">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+          <div>
+            <strong>Pending Offline Queue:</strong> <span id="queueCount">0</span> case(s)<br/>
+            <span style="font-size:11.5px; color:var(--muted);" id="lastSyncLabel">Last sync: Never</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="pushQueueToCloud()">Sync Now (Upload)</button>
+            <button class="btn btn-success btn-sm" onclick="pullFromCloud()">Pull Cloud Cases</button>
+            <button class="btn btn-sm" onclick="copyShareLink()">Copy Case Link</button>
+          </div>
+        </div>
+      </div>
+      <details style="margin-top:10px; font-size:12px;">
+        <summary style="cursor:pointer; font-weight:700;">Supabase SQL Table Setup (Copy &amp; Run once)</summary>
+        <pre style="background:#0f172a; color:#e2e8f0; padding:10px; border-radius:6px; overflow:auto;">create table if not exists public.discharge_cases (
+  id bigint primary key,
+  dept text,
+  month text,
+  saved_at timestamptz default now(),
+  payload jsonb not null
+);
+alter table public.discharge_cases enable row level security;
+create policy "anon_all" on public.discharge_cases for all using (true) with check (true);</pre>
+      </details>
+    </div>
+  </div>
+
+
+  <script>
+    const CLOUD_CFG_KEY = 'rcmch_cloud_cfg_v1';
+    const CLOUD_QUEUE_KEY = 'rcmch_cloud_queue_v1';
+
+    function getCloudConfig() {
+      try { return JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}'); } catch { return {}; }
+    }
+    function saveCloudConfig() {
+      const cfg = {
+        url: (document.getElementById('cloudUrl')?.value || '').trim().replace(/\/+$/, ''),
+        key: (document.getElementById('cloudKey')?.value || '').trim(),
+        table: (document.getElementById('cloudTable')?.value || 'discharge_cases').trim(),
+        dept: (document.getElementById('cloudDept')?.value || 'RcMCH-Neurosurgery').trim()
+      };
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+      updateOnlineBadge();
+    }
+    function loadCloudConfigToUI() {
+      const cfg = getCloudConfig();
+      if (document.getElementById('cloudUrl')) document.getElementById('cloudUrl').value = cfg.url || '';
+      if (document.getElementById('cloudKey')) document.getElementById('cloudKey').value = cfg.key || '';
+      if (document.getElementById('cloudTable')) document.getElementById('cloudTable').value = cfg.table || 'discharge_cases';
+      if (document.getElementById('cloudDept')) document.getElementById('cloudDept').value = cfg.dept || 'RcMCH-Neurosurgery';
+    }
+    function toggleCloudModal() {
+      const m = document.getElementById('cloudModal');
+      if (!m) return;
+      m.classList.toggle('hidden');
+      loadCloudConfigToUI();
+      updateQueueUI();
+    }
+    function getQueue() {
+      try { return JSON.parse(localStorage.getItem(CLOUD_QUEUE_KEY) || '[]'); } catch { return []; }
+    }
+    function setQueue(q) {
+      localStorage.setItem(CLOUD_QUEUE_KEY, JSON.stringify(q));
+      updateQueueUI();
+    }
+    function updateQueueUI() {
+      const q = getQueue();
+      const el = document.getElementById('queueCount');
+      if (el) el.textContent = q.length;
+      const last = localStorage.getItem('rcmch_last_sync');
+      const lbl = document.getElementById('lastSyncLabel');
+      if (lbl) lbl.textContent = 'Last sync: ' + (last ? new Date(last).toLocaleString() : 'Never');
+    }
+    function updateOnlineBadge(stateOverride) {
+      const dot = document.getElementById('onlineDot');
+      const txt = document.getElementById('onlineStatusText');
+      if (!dot || !txt) return;
+      const cfg = getCloudConfig();
+      if (!navigator.onLine) {
+        dot.className = 'sync-dot offline';
+        txt.textContent = 'Offline';
+        return;
+      }
+      if (stateOverride === 'error') {
+        dot.className = 'sync-dot error';
+        txt.textContent = 'Sync Error';
+        return;
+      }
+      dot.className = 'sync-dot';
+      txt.textContent = cfg.url ? 'Cloud Ready' : 'Online';
+    }
+
+    // Hook into saveCurrentCase to also queue for cloud sync
+    const _origSaveCurrentCase = window.saveCurrentCase;
+    window.saveCurrentCase = function() {
+      if (typeof _origSaveCurrentCase === 'function') _origSaveCurrentCase();
+      const cases = (typeof getSavedCases === 'function') ? getSavedCases() : [];
+      if (cases.length) {
+        const q = getQueue();
+        q.unshift(cases[0]);
+        setQueue(q);
+        if (navigator.onLine && getCloudConfig().url) {
+          pushQueueToCloud(true);
+        }
+      }
+    };
+
+    async function pushQueueToCloud(silent = false) {
+      const cfg = getCloudConfig();
+      const q = getQueue();
+      if (!cfg.url || !cfg.key) {
+        if (!silent) alert('Enter your Supabase Project URL and Anon Key in Cloud Sync first.');
+        return;
+      }
+      if (!q.length) {
+        if (!silent) alert('No pending cases in queue.');
+        return;
+      }
+      try {
+        const endpoint = `${cfg.url}/rest/v1/${encodeURIComponent(cfg.table)}`;
+        const rows = q.map(c => ({
+          id: c.id || Date.now(),
+          dept: cfg.dept,
+          month: c.month || new Date().toISOString().slice(0, 7),
+          saved_at: c.savedAt || new Date().toISOString(),
+          payload: c
+        }));
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': cfg.key,
+            'Authorization': `Bearer ${cfg.key}`,
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify(rows)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setQueue([]);
+        localStorage.setItem('rcmch_last_sync', new Date().toISOString());
+        updateQueueUI();
+        updateOnlineBadge();
+        if (!silent) alert(`Synced ${rows.length} case(s) to cloud.`);
+      } catch (err) {
+        updateOnlineBadge('error');
+        if (!silent) alert('Cloud sync failed: ' + err.message);
+      }
+    }
+
+    async function pullFromCloud() {
+      const cfg = getCloudConfig();
+      if (!cfg.url || !cfg.key) {
+        alert('Enter your Supabase Project URL and Anon Key in Cloud Sync first.');
+        return;
+      }
+      try {
+        const endpoint = `${cfg.url}/rest/v1/${encodeURIComponent(cfg.table)}?dept=eq.${encodeURIComponent(cfg.dept)}&order=saved_at.desc&limit=200`;
+        const res = await fetch(endpoint, {
+          headers: { 'apikey': cfg.key, 'Authorization': `Bearer ${cfg.key}` }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        const remoteCases = rows.map(r => r.payload).filter(Boolean);
+        const localCases = (typeof getSavedCases === 'function') ? getSavedCases() : [];
+        const mergedMap = new Map();
+        [...remoteCases, ...localCases].forEach(c => mergedMap.set(c.id || c.hn + c.savedAt, c));
+        const merged = Array.from(mergedMap.values());
+        localStorage.setItem('rcmch_cases', JSON.stringify(merged));
+        localStorage.setItem('rcmch_last_sync', new Date().toISOString());
+        updateQueueUI();
+        if (typeof renderDataFlow === 'function') renderDataFlow();
+        alert(`Pulled ${remoteCases.length} cloud case(s). Total local cases: ${merged.length}.`);
+      } catch (err) {
+        updateOnlineBadge('error');
+        alert('Pull failed: ' + err.message);
+      }
+    }
+
+    function copyShareLink() {
+      const snapshot = {
+        hn: document.getElementById('ptHN')?.value || '',
+        name: document.getElementById('ptName')?.value || '',
+        diagnosis: document.getElementById('ptDiagnosis')?.value || '',
+        disDate: document.getElementById('ptDisDate')?.value || ''
+      };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(snapshot))));
+      const url = `${location.origin}${location.pathname}#case=${encoded}`;
+      navigator.clipboard?.writeText(url).then(() => alert('Shareable case link copied!')).catch(() => prompt('Copy link:', url));
+    }
+
+    function loadCaseFromHash() {
+      if (!location.hash.startsWith('#case=')) return;
+      try {
+        const json = decodeURIComponent(escape(atob(location.hash.slice(6))));
+        const d = JSON.parse(json);
+        if (d.hn && document.getElementById('ptHN')) document.getElementById('ptHN').value = d.hn;
+        if (d.name && document.getElementById('ptName')) document.getElementById('ptName').value = d.name;
+        if (d.diagnosis && document.getElementById('ptDiagnosis')) document.getElementById('ptDiagnosis').value = d.diagnosis;
+        if (d.disDate && document.getElementById('ptDisDate')) document.getElementById('ptDisDate').value = d.disDate;
+        if (typeof syncAll === 'function') syncAll();
+      } catch {}
+    }
+
+    window.addEventListener('online', () => { updateOnlineBadge(); pushQueueToCloud(true); });
+    window.addEventListener('offline', () => updateOnlineBadge());
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCloudConfigToUI();
+      updateQueueUI();
+      updateOnlineBadge();
+      loadCaseFromHash();
+    });
+  </script>
+
+</body>
+</html>
